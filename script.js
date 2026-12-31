@@ -25,10 +25,18 @@
   }
 
   function typeMessage(text, index = 0) {
-    letterBody.textContent = text.slice(0, index);
-    if (index >= text.length) return;
-    typingTimer = setTimeout(() => typeMessage(text, index + 1), 22);
-  }
+  letterBody.textContent = text.slice(0, index);
+  if (index >= text.length) return;
+
+  const currentChar = text[index - 1];
+  let delay = 75; // السرعة الأساسية (أبطأ من 22)
+
+  if (currentChar === "،" || currentChar === "؛") delay = 180;
+  if (currentChar === "." || currentChar === "؟" || currentChar === "!") delay = 320;
+  if (currentChar === "\n") delay = 450;
+
+  typingTimer = setTimeout(() => typeMessage(text, index + 1), delay);
+}
 
   function startExperience() {
     clearTimers();
