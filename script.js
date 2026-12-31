@@ -27,7 +27,7 @@
   function typeMessage(text, index = 0) {
     letterBody.textContent = text.slice(0, index);
     if (index >= text.length) return;
-    typingTimer = setTimeout(() => typeMessage(text, index + 1), 22);
+    typingTimer = setTimeout(() => typeMessage(text, index + 1), 75);
   }
 
   function startExperience() {
