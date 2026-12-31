@@ -1,74 +1,71 @@
-// تتبع الظروف التي تم فتحها
-let openedEnvelopes = new Set();
+(function () {
+  const loaderScreen = document.getElementById("loaderScreen");
+  const loaderPercent = document.getElementById("loaderPercent");
+  const loaderBar = document.getElementById("loaderBar");
+  const letterScreen = document.getElementById("letterScreen");
+  const letterBody = document.getElementById("letterBody");
+  const replayBtn = document.getElementById("replayLetterBtn");
 
-function nextStep(stepNumber) {
-    const contents = document.querySelectorAll('.step-content');
-    contents.forEach(el => el.classList.remove('active'));
+  // غيّر نص الرسالة هنا إلى كلامك الخاص
+  const MESSAGE =
+    "تنتهي هذه السنة وتبقى التفاصيل الصغيرة اللي عشناها هي الأصدق.\n" +
+    "كل ضحكة عابرة، وكل حديث طال بلا موعد، صارت علامة دافئة في الذاكرة.\n" +
+    "أتمنى للسنة الجديدة أن تحمل لك طمأنينة أعمق وأياماً تشبه قلبك.";
 
-    setTimeout(() => {
-        if (stepNumber === 2) {
-            document.getElementById('step-2').classList.add('active');
-        }
-    }, 180);
-}
+  let loaderRaf = null;
+  let typingTimer = null;
 
-function openEnvelopeMsg(index, htmlContent) {
-    // تسجيل الظرف المفتوح
-    openedEnvelopes.add(index);
+  function clearTimers() {
+    if (loaderRaf) cancelAnimationFrame(loaderRaf);
+    if (typingTimer) clearTimeout(typingTimer);
+  }
 
-    const contents = document.querySelectorAll('.step-content');
-    contents.forEach(el => el.classList.remove('active'));
+  function typeMessage(text, index = 0) {
+    letterBody.textContent = text.slice(0, index);
+    if (index >= text.length) return;
+    typingTimer = setTimeout(() => typeMessage(text, index + 1), 24);
+  }
 
-    setTimeout(() => {
-        document.getElementById('message-text').innerHTML = htmlContent;
-        document.getElementById('step-message').classList.add('active');
-        
-        const scrollArea = document.querySelector('#step-message .message-scroll-area');
-        if (scrollArea) scrollArea.scrollTop = 0;
-    }, 180);
-}
+  function startExperience() {
+    clearTimers();
+    letterScreen.classList.add("is-hidden");
+    letterBody.textContent = "";
+    loaderScreen.classList.remove("is-hidden", "is-leaving");
+    loaderPercent.textContent = "0%";
+    loaderBar.style.width = "0%";
 
-function backToEnvelopes() {
-    const contents = document.querySelectorAll('.step-content');
-    contents.forEach(el => el.classList.remove('active'));
+    const duration = 2600; // مدة التحميل من 0 إلى 100% بالمللي ثانية
+    const start = performance.now();
 
-    setTimeout(() => {
-        document.getElementById('step-2').classList.add('active');
-        
-        // التحقق مما إذا تم فتح جميع الأظرف الـ 5 لإظهار رسالة النهاية السرية
-        if (openedEnvelopes.size === 5) {
-            document.getElementById('final-unlock-banner').classList.remove('hidden');
-        }
-    }, 180);
-}
+    function tick(now) {
+      const elapsed = now - start;
+      const rawProgress = Math.min(1, elapsed / duration);
+      // تدرج ناعم يبطئ قليلاً قرب النهاية
+      const eased = 1 - Math.pow(1 - rawProgress, 1.45);
+      const pct = Math.round(eased * 100);
 
-function goToFinalPage() {
-    const contents = document.querySelectorAll('.step-content');
-    contents.forEach(el => el.classList.remove('active'));
+      loaderPercent.textContent = `${pct}%`;
+      loaderBar.style.width = `${pct}%`;
 
-    setTimeout(() => {
-        document.getElementById('step-final-1').classList.add('active');
-        const scrollArea = document.querySelector('#step-final-1 .message-scroll-area');
-        if (scrollArea) scrollArea.scrollTop = 0;
-    }, 180);
-}
+      if (rawProgress < 1) {
+        loaderRaf = requestAnimationFrame(tick);
+      } else {
+        loaderPercent.textContent = "100%";
+        loaderBar.style.width = "100%";
+        setTimeout(() => {
+          loaderScreen.classList.add("is-leaving");
+          setTimeout(() => {
+            loaderScreen.classList.add("is-hidden");
+            letterScreen.classList.remove("is-hidden");
+            typeMessage(MESSAGE, 0);
+          }, 550);
+        }, 280);
+      }
+    }
 
-function goToFuturePage() {
-    const contents = document.querySelectorAll('.step-content');
-    contents.forEach(el => el.classList.remove('active'));
+    loaderRaf = requestAnimationFrame(tick);
+  }
 
-    setTimeout(() => {
-        document.getElementById('step-final-2').classList.add('active');
-        const scrollArea = document.querySelector('#step-final-2 .message-scroll-area');
-        if (scrollArea) scrollArea.scrollTop = 0;
-    }, 180);
-}
-
-function backToEnvelopesFromFinal() {
-    const contents = document.querySelectorAll('.step-content');
-    contents.forEach(el => el.classList.remove('active'));
-
-    setTimeout(() => {
-        document.getElementById('step-2').classList.add('active');
-    }, 180);
-}
+  replayBtn.addEventListener("click", startExperience);
+  startExperience();
+})();
