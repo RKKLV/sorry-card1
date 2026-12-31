@@ -46,13 +46,15 @@
     loaderPercent.textContent = "0%";
     loaderBar.style.width = "0%";
 
-    const duration = 2600;
+    const duration = 10000;
     const start = performance.now();
 
     function tick(now) {
       const elapsed = now - start;
       const rawProgress = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - rawProgress, 1.45);
+      const eased = rawProgress < 0.7
+  ? rawProgress * 0.85
+  : 0.595 + Math.pow((rawProgress - 0.7) / 0.3, 1.8) * 0.405;
       const pct = Math.round(eased * 100);
 
       loaderPercent.textContent = `${pct}%`;
