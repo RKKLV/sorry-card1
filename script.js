@@ -39,8 +39,16 @@
 }
 
   function startExperience() {
+    if (bgMusic) {
+  bgMusic.pause();
+  bgMusic.currentTime = 0;
+}
     clearTimers();
     letterScreen.classList.add("is-hidden");
+    loaderScreen.classList.add("is-hidden");
+    letterScreen.classList.remove("is-hidden");
+    playLetterMusic();
+    typeMessage(MESSAGE, 0);
     letterBody.textContent = "";
     loaderScreen.classList.remove("is-hidden", "is-leaving");
     loaderPercent.textContent = "0%";
@@ -80,3 +88,54 @@
   replayBtn.addEventListener("click", startExperience);
   startExperience();
 })();
+
+  const bgMusic = document.getElementById("bgMusic");
+  const musicBtn = document.getElementById("musicBtn");
+  let userPausedMusic = false;
+
+  function setMusicButtonLabel(isPlaying) {
+    if (!musicBtn) return;
+    musicBtn.textContent = isPlaying ? "إيقاف الموسيقى" : "تشغيل الموسيقى";
+  }
+
+  function playLetterMusic() {
+    if (!bgMusic || userPausedMusic) return;
+    bgMusic.volume = 0;
+    const promise = bgMusic.play();
+    if (promise && typeof promise.then === "function") {
+      promise
+        .then(() => {
+          setMusicButtonLabel(true);
+          // تدرج ناعم في الصوت
+          let v = 0;
+          const fade = setInterval(() => {
+            v = Math.min(0.75, v + 0.05);
+            bgMusic.volume = v;
+            if (v >= 0.75) clearInterval(fade);
+          }, 120);
+        })
+        .catch(() => {
+          // لو المتصفح منع التشغيل التلقائي، يشتغل مع أول لمسة للشاشة
+          setMusicButtonLabel(false);
+          const unlock = () => {
+            if (userPausedMusic) return;
+            bgMusic.play().then(() => setMusicButtonLabel(true)).catch(() => {});
+            document.removeEventListener("pointerdown", unlock);
+          };
+          document.addEventListener("pointerdown", unlock, { once: true });
+        });
+    }
+  }
+
+  if (musicBtn && bgMusic) {
+    musicBtn.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        userPausedMusic = false;
+        bgMusic.play().then(() => setMusicButtonLabel(true)).catch(() => {});
+      } else {
+        userPausedMusic = true;
+        bgMusic.pause();
+        setMusicButtonLabel(false);
+      }
+    });
+  }
